@@ -1,6 +1,7 @@
 import argparse
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from scheduler.config import PLAN_5K, PLAN_10K, PLAN_HALF_MARATHON
 from scheduler.generator import PlanGenerator
@@ -96,7 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--long-run-day", required=True, type=parse_day, help="e.g. sun or sunday")
     parser.add_argument(
-        "--start-date", type=parse_date, default=date.today(), help="YYYY-MM-DD (default: today)"
+        "--start-date", type=parse_date, default=None, help="YYYY-MM-DD (default: today)"
     )
     parser.add_argument(
         "--race-time",
@@ -145,8 +146,9 @@ def main(argv: list[str] | None = None) -> int:
             long_run_day=args.long_run_day,
             time_zone=args.time_zone,
         )
+        start_date = args.start_date or datetime.now(ZoneInfo(runner.time_zone)).date()
         goal = RaceGoal(profile=args.goal, race_date=args.race_date)
-        plan = PlanGenerator().generate_training_plan(runner, goal, args.start_date)
+        plan = PlanGenerator().generate_training_plan(runner, goal, start_date)
     except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
