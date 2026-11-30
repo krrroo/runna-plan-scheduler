@@ -1,6 +1,7 @@
 import pytest
 
 from scheduler.__main__ import main
+from scheduler.cli import build_parser
 
 BASE_ARGS = [
     "--goal",
@@ -88,3 +89,20 @@ def test_cli_reports_zero_race_time(capsys):
     code = main(BASE_ARGS + ["--race-time", "0:00"])
     assert code == 1
     assert "Race time" in capsys.readouterr().err
+
+
+def test_cli_reports_unknown_time_zone(capsys):
+    code = main(BASE_ARGS + ["--time-zone", "Mars/Base"])
+    assert code == 1
+    assert "Unknown time zone" in capsys.readouterr().err
+
+
+def test_cli_accepts_non_default_time_zone(capsys):
+    code = main(BASE_ARGS + ["--start-date", "2026-12-14", "--time-zone", "Australia/Sydney"])
+    assert code == 0
+    assert "Week 1" in capsys.readouterr().out
+
+
+def test_cli_time_zone_defaults_to_london():
+    args = build_parser().parse_args(BASE_ARGS)
+    assert args.time_zone == "Europe/London"
