@@ -31,10 +31,13 @@ def make_plan(
     return generator.generate_training_plan(runner=runner, goal=goal, start_date=start_date)
 
 
-def runs_for_week_with_ratio(week, ratio=float):
+def runs_for_week_with_ratio(week, ratio: float):
     return [
         CompletedRun(
-            runner_id="runner-1", source_id="run-1", date=s.date, distance_km=s.distance_km * ratio
+            runner_id="runner-1",
+            source_id=f"run-{s.date}",
+            date=s.date,
+            distance_km=s.distance_km * ratio,
         )
         for s in week.sessions
     ]
@@ -312,13 +315,13 @@ def test_short_plan_starts_partway_along_the_curve(generator):
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-2",
                     date=date(2026, 12, 10),
                     distance_km=5.3,
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-3",
                     date=date(2026, 12, 12),
                     distance_km=6.03,
                 ),
@@ -332,13 +335,13 @@ def test_short_plan_starts_partway_along_the_curve(generator):
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-2",
                     date=date(2026, 12, 10),
                     distance_km=6.8,
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-3",
                     date=date(2026, 12, 12),
                     distance_km=8.03,
                 ),

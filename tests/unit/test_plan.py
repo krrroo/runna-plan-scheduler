@@ -37,13 +37,13 @@ def test_week_total_distance_returns_0_when_no_sessions():
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-2",
                     date=date(2026, 12, 10),
                     distance_km=6.3,
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-3",
                     date=date(2026, 12, 12),
                     distance_km=8.03,
                 ),
@@ -57,13 +57,13 @@ def test_week_total_distance_returns_0_when_no_sessions():
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-2",
                     date=date(2026, 11, 10),
                     distance_km=6.3,
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-3",
                     date=date(2026, 11, 12),
                     distance_km=8.03,
                 ),
@@ -77,13 +77,13 @@ def test_week_total_distance_returns_0_when_no_sessions():
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-2",
                     date=date(2026, 12, 10),
                     distance_km=6.3,
                 ),
                 CompletedRun(
                     runner_id="runner-1",
-                    source_id="run-1",
+                    source_id="run-3",
                     date=date(2026, 11, 12),
                     distance_km=8.03,
                 ),
