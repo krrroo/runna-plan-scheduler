@@ -47,7 +47,7 @@ if generator.is_shortfall(week, runs):
 | `WeekDistances` | long, easy, tempo and intervals km for one week | The distance each session type gets that week |
 | `CompletedRun` | runner id, source id, date, distance km | A run the runner actually did (activity log, kept separate from the plan) |
 | `WeekProgress` | km planned so far, km run so far, sessions done, sessions in week, on track | How the runner is doing during the week |
-| `PlanGenerator` | rules | Builds a plan that respect the rules; `generate_training_plan(runner, goal, start_date)`, `is_shortfall(week, runs)`, `adapt_training_plan(plan, week_index, runs)`, `week_progress(week, runs, today)` |
+| `PlanGenerator` | rules | Builds a plan that respects the rules; `generate_training_plan(runner, goal, start_date)`, `is_shortfall(week, runs)`, `adapt_training_plan(plan, week_index, runs)`, `week_progress(week, runs, today)` |
 | `Rules` | max weekly increase, missed-mileage threshold, max adapt decrease, etc | Rules that each plan has to meet |
  
 ## 4. Shells
@@ -71,11 +71,11 @@ The same core could sit behind an API, see [docs/SYSTEM_DESIGN.md](docs/SYSTEM_D
 | 10k | 10–14 | 1 | 6 → 12 | 4 → 6 | 4 → 5.5 | 3.5 → 5 |
 | Half | 12–16 | 2 | 6 → 18 | 4.5 → 7 | 4.5 → 6.5 | 4 → 6 |
 
-Each session type progresses in equal steps from its start to its peak (start → peak), then drops 20% each taper week.
+Each session type progresses in equal steps from its start to its peak (start → peak), then drops 20% each taper week. Plans shorter than the minimum start part-way up (see open questions).
 
 ## 6. Rules
 
-Plan rules are checked by unit tests and by Hypothesis property tests.
+Plan rules are checked by unit tests and some are also checked by Hypothesis property tests.
 
 | Rule | If broken |
 |---|---|
@@ -84,16 +84,16 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
 | The day before and the day after a long run are easy | Bug in the generator (caught by tests) |
 | No two hard sessions (tempo, intervals, long run, race) on consecutive days, including across weeks | Bug in the generator (caught by unit and property tests) |
 | At most 2 tempo/interval sessions a week, or 1 on 3-day plans | Bug in the generator (caught by tests) |
-| The day before the race is easy, including when it falls in the previous week (e.g. a Monday race) | Bug in the generator (caught by unit and property tests) |
+| The day before the race is easy, including when it falls in the previous week (e.g. a Monday race) | Bug in the generator (caught by unit tests) |
 | Weekly km rises by at most 10% | Not enforced yet (see open questions) · Warning to the user if they continue after missing mileage |
-| Volume tapers down in the final weeks | Bug in the generator (caught by tests) |
-| A plan is only created if there are more than half the profile's minimum weeks before the race (e.g. more than 4 weeks for a 5k) | Raise error with info for the user |
-| Tempo and intervals alternate (week to week on 3-day plans) | Bug in the generator (caught by tests) |
+| Volume tapers down in the final weeks | Bug in the generator (caught by unit tests of the distance progression) |
+| A plan is only created if there are more than half the profile's minimum weeks before the race (e.g. more than 4 weeks for a 5k) counted in calendar weeks | Raise error with info for the user |
+| Tempo and intervals alternate (week to week on 3-day plans) | Bug in the generator (tests check both types appear) |
 | Intervals ≤ tempo ≤ easy distance, every week | Config error (caught by tests) |
 | No session below 3.5 km outside the taper, in generated plans (adapted plans may go below) | Config error (caught by tests) |
 | Long run is the same for every runner on the same plan, whatever their training days | Bug in the generator (caught by tests) |
 | Runner is offered adaptation only if they completed under 90% of a week's planned km, and only adapts if they choose to | `is_shortfall` returns False · no adaptation offered |
-| Adapting cuts each later week's total by about 20% (+/- rounding); sessions never drop below 2km; long runs and the race stay the same; the missed week and earlier weeks are unchanged | Bug in the generator (caught by tests) |
+| Adapting cuts each later week's total by about 20% (+/- rounding); sessions never drop below 2 km; long runs and the race stay the same; the missed week and earlier weeks are unchanged | Bug in the generator (caught by tests) |
 | Adaptation called without a shortfall/for a week with no sessions/for a week not in the plan. | Raise error |
 | Runner has at least 3 training days in weekday order, a long-run day that's one of them, a race time and distance above zero and a valid time zone | Raise error with info for the user |
 | During the week, the runner is on track if they've run at least 90% of the km planned so far (sessions before today, plus today's once a run is logged) | Bug in the generator (caught by unit and property tests) |
@@ -101,10 +101,11 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
  
 ## 7. Open questions
 
-- Pace suggestions: where and how are they calculated?
+- Pace suggestions (based on the runner's race time): where and how are they calculated?
 - What happens when a plan breaks the 10% weekly rule?
 - Limit adaptation: max number of adaptations, minimum weeks between them, or a floor relative to the original plan (for now 2km minimum stops from shrinking)?
 - Before a Monday race with a Sunday long-run day, the week before loses its long run. Move it to an earlier training day instead?
+- Short plans start part-way up the curve: is that safe for every runner, or should they start lower?
 
 ## 8. Next steps
 
@@ -116,4 +117,3 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
  
 - Count other sports towards fatigue? If user had long bike ride or intense swim, the next day session could turn into easy session or shorter distance. This would require a general activity log.
 - Match a goal described in free text (e.g. "I want my easy-run heart rate to come down") to the closest goal profile? The text would only choose a profile, so every plan still comes from coach-designed config and passes the same rules. This would require creating other plan profiles - not just race oriented.
-
