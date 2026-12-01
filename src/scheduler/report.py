@@ -8,7 +8,7 @@ import re
 from datetime import date, timedelta
 from html import escape
 
-from scheduler.plan import CompletedRun, Plan, RaceGoal
+from scheduler.plan import CompletedRun, Plan, RaceGoal, WeekProgress
 
 SESSION_LABELS = {
     "easy": "Easy Run",
@@ -115,7 +115,11 @@ header p { color: var(--muted); margin: 0; }
   background: var(--pill-bg); color: var(--pill-text); border-radius: 999px; padding: 3px 10px;
   font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
 }
-.pill.shortfall { background: var(--accent); color: #ffffff; }
+.pill.shortfall, .pill.behind { background: var(--accent); color: #ffffff; }
+.pill.on-track { background: var(--segment-done); color: #ffffff; }
+.pill.this-week { background: transparent; color: var(--text); border: 1.5px solid var(--line); }
+.progress { margin-bottom: 20px; }
+.progress h2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .segments { display: flex; gap: 5px; margin-bottom: 10px; }
 .segments span { flex: 1; height: 5px; border-radius: 3px; background: var(--segment); }
 .segments span.done { background: var(--segment-done); }
@@ -221,6 +225,7 @@ def _week_card(
     run_dates: set[date] | None,
     is_race_week: bool,
     is_shortfall: bool,
+    is_this_week: bool = False,
 ) -> str:
     total = week.total_plan_distance()
     old_km = {s.date: s.distance_km for s in original_week.sessions} if original_week else {}
@@ -244,6 +249,8 @@ def _week_card(
         rows = '<div class="empty">No workouts this week: the plan starts next week.</div>'
 
     pills = ""
+    if is_this_week:
+        pills += '<span class="pill this-week">THIS WEEK</span>'
     if is_race_week:
         pills += '<span class="pill">RACE WEEK</span>'
     if is_shortfall:
@@ -270,8 +277,10 @@ def _plan_view(
     runs: list[CompletedRun] | None,
     shortfall_week: int | None,
     top: str,
+    progress: WeekProgress | None = None,
+    progress_week: int | None = None,
 ) -> str:
-    """The page body for one plan: an optional card on top, the overview and the weeks."""
+    """The page body for one plan: optional cards on top, the overview and the weeks."""
     week_totals = [week.total_plan_distance() for week in plan.weeks]
     old_totals = [week.total_plan_distance() for week in original.weeks] if original else []
     peak = max(week_totals + old_totals, default=0.0)
@@ -307,8 +316,14 @@ def _plan_view(
             run_dates,
             is_race_week=(n == len(plan.weeks)),
             is_shortfall=(shortfall_week == n - 1),
+            is_this_week=(progress is not None and progress_week == n - 1),
         )
         for n, week in enumerate(plan.weeks, start=1)
+    )
+    progress_card = (
+        _progress_card(progress_week + 1, progress)
+        if progress is not None and progress_week is not None
+        else ""
     )
     distance = sum(week_totals)
     distance_text = _changed(
@@ -320,6 +335,7 @@ def _plan_view(
 <p>Race on {goal.race_date:%A} {goal.race_date.day} {goal.race_date:%B %Y}</p>
 </header>
 {top}
+{progress_card}
 <section class="card overview">
 <h2>Plan overview</h2>
 <div class="chart">
@@ -334,6 +350,27 @@ def _plan_view(
 </section>
 <div class="weeks">{weeks}</div>
 """
+
+
+def _progress_card(number: int, progress: WeekProgress) -> str:
+    """The 'this week so far' card, from a WeekProgress the generator worked out."""
+    status = (
+        '<span class="pill on-track">ON TRACK</span>'
+        if progress.on_track
+        else '<span class="pill behind">FALLING BEHIND</span>'
+    )
+    segments = "".join(
+        '<span class="done"></span>' if i < progress.sessions_done else "<span></span>"
+        for i in range(progress.sessions_total)
+    )
+    distance = f"{round(progress.actual_km, 2):g}/{round(progress.planned_km, 2):g}km"
+    return (
+        f'<section class="card overview progress"><h2>Week {number} so far{status}</h2>'
+        f'<div class="segments">{segments}</div>'
+        f'<div class="totals"><span>Workouts: <b>{progress.sessions_done}/'
+        f"{progress.sessions_total}</b></span>"
+        f"<span>Distance so far: <b>{distance}</b></span></div></section>"
+    )
 
 
 def _notice(
@@ -375,6 +412,8 @@ def render_plan_html(
     notice: str | None = None,
     shortfall_week: int | None = None,
     back_href: str | None = None,
+    progress: WeekProgress | None = None,
+    progress_week: int | None = None,
 ) -> str:
     """Returns a full HTML page showing the plan overview and each week's sessions.
 
@@ -382,10 +421,19 @@ def render_plan_html(
     pass the plan before adaptation as `original`: changed distances are shown with the
     old value struck through. `notice` adds a banner, and `shortfall_week` (0-based)
     marks the week that was missed. `back_href` adds a link back, e.g. to a form.
+    `progress` (from `PlanGenerator.week_progress`) adds a "so far" card for week
+    `progress_week` (0-based).
     """
     top = _notice("Plan adapted", notice) if notice else ""
     body = _plan_view(
-        plan, goal, original=original, runs=runs, shortfall_week=shortfall_week, top=top
+        plan,
+        goal,
+        original=original,
+        runs=runs,
+        shortfall_week=shortfall_week,
+        top=top,
+        progress=progress,
+        progress_week=progress_week,
     )
     back = f'<a class="back" href="{escape(back_href)}">&larr; New plan</a>' if back_href else ""
     return html_page(f"{_display_name(goal.profile.name)} plan", f"<main>{back}{body}</main>")
@@ -399,8 +447,14 @@ def render_adaptation_html(
     runs: list[CompletedRun],
     shortfall_week: int,
     summary: str,
+    progress_before: WeekProgress | None = None,
+    progress_after: WeekProgress | None = None,
+    progress_week: int | None = None,
 ) -> str:
     """Returns a demo page that asks the runner whether to adapt after a shortfall.
+
+    `progress_before` and `progress_after` are the current week's progress against the
+    original and the adapted plan, shown as a "so far" card for week `progress_week`.
 
     Both plans are already computed by the generator. "Adapt plan" switches to the
     adapted one, "Keep my plan" keeps the original, and "Back" returns to the question.
@@ -420,10 +474,24 @@ def render_adaptation_html(
         actions='<button id="undo" class="secondary">Back to the question</button>',
     )
     before = _plan_view(
-        plan, goal, original=None, runs=runs, shortfall_week=shortfall_week, top=question
+        plan,
+        goal,
+        original=None,
+        runs=runs,
+        shortfall_week=shortfall_week,
+        top=question,
+        progress=progress_before,
+        progress_week=progress_week,
     )
     after = _plan_view(
-        adapted, goal, original=plan, runs=runs, shortfall_week=shortfall_week, top=answer
+        adapted,
+        goal,
+        original=plan,
+        runs=runs,
+        shortfall_week=shortfall_week,
+        top=answer,
+        progress=progress_after,
+        progress_week=progress_week,
     )
     body = f'<main id="before">{before}</main><main id="after" hidden>{after}</main>{SWITCH_SCRIPT}'
     return html_page(f"{_display_name(goal.profile.name)} plan", body)

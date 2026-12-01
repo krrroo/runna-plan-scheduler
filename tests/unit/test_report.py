@@ -1,7 +1,7 @@
 from datetime import date
 
 from scheduler.config import PLAN_5K
-from scheduler.plan import CompletedRun, Plan, RaceGoal, Session, Week
+from scheduler.plan import CompletedRun, Plan, RaceGoal, Session, Week, WeekProgress
 from scheduler.report import _display_name, render_adaptation_html, render_plan_html
 
 RACE_DATE = date(2027, 3, 7)
@@ -108,3 +108,33 @@ def test_a_short_run_still_counts_as_done():
     ]
     html = render_plan_html(make_plan(), RaceGoal(profile=PLAN_5K, race_date=RACE_DATE), runs=runs)
     assert "Workouts: <b>1/3</b>" in html
+
+
+def test_report_shows_progress_so_far_for_this_week():
+    progress = WeekProgress(
+        planned_km=7.5, actual_km=7.5, sessions_done=2, sessions_total=3, on_track=True
+    )
+    html = render_plan_html(
+        make_plan(),
+        RaceGoal(profile=PLAN_5K, race_date=RACE_DATE),
+        progress=progress,
+        progress_week=0,
+    )
+    assert "Week 1 so far" in html
+    assert "Workouts: <b>2/3</b>" in html
+    assert "Distance so far: <b>7.5/7.5km</b>" in html
+    assert "ON TRACK" in html
+    assert "THIS WEEK" in html
+
+
+def test_report_shows_when_the_runner_is_falling_behind():
+    progress = WeekProgress(
+        planned_km=7.5, actual_km=4.0, sessions_done=1, sessions_total=3, on_track=False
+    )
+    html = render_plan_html(
+        make_plan(),
+        RaceGoal(profile=PLAN_5K, race_date=RACE_DATE),
+        progress=progress,
+        progress_week=0,
+    )
+    assert "FALLING BEHIND" in html
