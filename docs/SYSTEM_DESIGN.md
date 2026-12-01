@@ -1,6 +1,8 @@
 # Training Plan Scheduler: System Design
  
 This document explains hypothetical run of the scheduler as a real service on AWS for an app the size of Runna. It's a design to explain thinking about the system, but it's not built in this repo. The code design is in [DESIGN.md](../DESIGN.md).
+
+The technologies are based on my own online research into Runna's tech stack.
  
 ## 1. Context
  
@@ -9,6 +11,7 @@ The repo has the **core** logic: `PlanGenerator`, the session rules and the miss
 Everything that uses it is a thin **shell** around it:
 - the CLI (`python -m scheduler`), which already exists
 - an API, which is what this doc describes
+
 Both call the same generator, so the same logic can run in the CLI, Lambda or containers without rewriting it.
  
 ## 2. Requirements
@@ -19,6 +22,7 @@ Both call the same generator, so the same logic can run in the CLI, Lambda or co
 - **Log runs:** runs come in from the app, watches and Strava
 - **Check progress:** show if the runner is on track this week, and check for a shortfall when a week is finished
 - **Adapt on request:** if there's a shortfall the runner gets offered an adaptation, and it only happens if they say yes
+
 **Skip (for this exercise):** accounts and login, payments, the app UI, pace suggestions
  
 **How well it needs to work:**
@@ -26,6 +30,7 @@ Both call the same generator, so the same logic can run in the CLI, Lambda or co
 - Processing runs can be a bit delayed (seconds or minutes, but not too long), which means I can use a queue
 - Runs can never get lost. A late processed run is better than a lost one
 - Plans should still be readable even if the generator is down, so plans are stored and not generated every time
+
 ## 3. Scale
  
 Rough numbers, not exact:
@@ -38,6 +43,7 @@ Rough numbers, not exact:
 - **Short bursts: ~100–150 runs a second**, which the runs queue absorbs (more details below)
 - Plans are created rarely, a few per runner per year, so ~0.13 plans created a second on average with spikes like New Year
 - Not much data per runner in the database: a plan is a few hundred sessions and runs are a few records a week. Most of the data is the raw activity files (GPS, heart rate), which go to S3. The real app would store more per runner (e.g. shoes, strength sessions), but it would follow the same pattern: keyed by runner, small records
+
 **Conclusion:** the main load is logging runs, and the load increases with busy periods. I think services should scale on their own (low cost at quiet times and scaling up at busy times).
  
 ## 4. Architecture
@@ -82,6 +88,7 @@ flowchart LR
 - red = failed runs
 - green = storage
 - purple = monitoring and analytics
+
 | Component | What it does |
 |---|---|
 | **API Gateway** | Entry point for all requests, handles HTTPS and rate limits |
@@ -104,22 +111,26 @@ flowchart LR
 3. If there's a `ValueError` (race too soon, wrong training days) it returns a **400** with the same message as the CLI
 4. Plan gets saved as **version 1** and set as the runner's `active_plan_id`
 5. Plan goes back to the app as JSON
+
 ### Logging a run
 1. A run comes in from the app, or as a webhook from a watch or Strava
 2. Ingestion Lambda **checks the webhook signature**, checks the run, **saves the raw file to S3**, puts the run summary and the S3 location on the queue, and replies straight away
 3. Run processor saves it as a `CompletedRun`, but only if the same run (runner, date and source id) isn't saved already. So if the same run arrives twice, it only gets saved once
 4. If saving fails, SQS retries it. If it keeps failing it goes to the **dead-letter queue**
+
 ### Checking progress
 1. App asks for the runner's progress
 2. Plans Lambda loads the latest version of the active plan and the runs for the weeks it needs
 3. **This week so far:** compares km run with km planned up to today and returns "on track" or "falling behind" (`week_progress`, designed but not built yet)
 4. **Last week:** runs `is_shortfall(week, runs)`. If it's true the app offers to adapt the plan
+
 Progress is **calculated when needed**, not stored, so there's nothing to keep in sync.
  
 ### Adapting a plan
 1. Runner says yes and the app calls `POST /plans/{plan_id}/adapt`
 2. Plans Lambda loads the latest version and that week's runs and calls `adapt_training_plan(plan, week_index, runs)`
 3. The result is saved as the **next version**. The save only works if that version doesn't exist yet, so if the runner taps twice, the second one fails safely
+
 ## 6. Data model (DynamoDB)
  
 Everything the app asks for is about one runner, so everything is keyed by `runner_id`.
@@ -146,12 +157,14 @@ Everything the app asks for is about one runner, so everything is keyed by `runn
 - **Sentry:** catches errors with all the details (input, runner, stack trace) so bugs are easy to reproduce
 - **Business metrics:** plans created per hour, runs logged per hour, and % of weeks with a shortfall. If the shortfall % suddenly changes it could be a bug in the rules, not just the code
 - **Mixpanel:** events like "plan created", "shortfall offer shown", "adaptation accepted" and "adaptation declined". Tracking if runners use app features and their success rate
+
 ## 9. Rolling out rule changes and new features
  
 - New versions of the rules or new features go behind a **feature flag** (e.g. Statsig) and only a small % of runners get them at first, e.g. 5%
 - Compare both groups on sessions completed, shortfall rate and how often runners adapt
 - If it's worse, turn the flag off without redeploying. If it's better, roll it out to everyone
 - Every plan saves the generator and config versions it was made with, so I can always trace which rules made it
+
 ## 10. Trade-offs
  
 | Choice | Why | What I gave up |

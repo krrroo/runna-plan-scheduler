@@ -4,7 +4,9 @@
 
 **To build:** 5k, 10k and Half Marathon goals · dated plans ending on race day · training plan rules · missed mileage adaptation (the runner chooses to update the plan or continue)
 
-**Skip (for now):** weather adaptation · feeling unwell adaptation · auto plan updates · storage and UI
+**Also built:** thin shells around the core for running and demoing it: a CLI, an HTML plan page and a local web demo (see section 4)
+
+**Skip (for now):** weather adaptation · feeling unwell adaptation · auto plan updates · storage · a real UI
 
 ## 2. Usage example
 
@@ -21,7 +23,7 @@ print(week.total_plan_distance())
 
 # after a week of training
 runs = [
-    CompletedRun(date=date(2026, 12, 8), distance_km=4.0)
+    CompletedRun(runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=4.0)
 ]  # passed in for now, but idea is that app collects it
 user_wants_update = True  # the runner's decision
 
@@ -29,27 +31,38 @@ if generator.is_shortfall(week, runs):
     if user_wants_update:
         plan = generator.adapt_training_plan(plan, week_index=0, runs=runs)
     else:
-        print(
-            "Warning: next week jumps more than 10% above what you ran. Continue at your own risk."
-        )
+        print("Warning: next week may be a big step up from what you ran.")
 ```
 
 ## 3. Classes
 
 | Class | Holds | Responsibility |
 |---|---|---|
-| `Runner` | current race distance and time, training days, long-run day | Runner's characteristics |
+| `Runner` | runner id, current race distance and time, training days, long-run day, time zone | Runner's characteristics |
 | `GoalProfile` | distance, min/max weeks, taper weeks, start and peak km for long run, easy, tempo and intervals | The coach's training plan characteristics |
 | `RaceGoal` | profile, race date | What the runner is aiming for, and when |
 | `Session` | date, session type (`Literal["easy", "tempo", "intervals", "long", "race"]`), distance km | One planned run |
 | `Week` | start date, sessions | One week of Sessions; `total_plan_distance()`, `total_actual_distance(runs)` |
 | `Plan` | weeks | Full training plan, built with Weeks |
 | `WeekDistances` | long, easy, tempo and intervals km for one week | The distance each session type gets that week |
-| `CompletedRun` | date, distance km | A run the runner actually did (activity log, kept separate from the plan) |
+| `CompletedRun` | runner id, source id, date, distance km | A run the runner actually did (activity log, kept separate from the plan) |
 | `PlanGenerator` | rules | Builds a plan that respect the rules; `generate_training_plan(runner, goal, start_date)`, `is_shortfall(week, runs)`, `adapt_training_plan(plan, week_index, runs)` |
 | `Rules` | max weekly increase, missed-mileage threshold, max adapt decrease, etc | Rules that each plan has to meet |
  
-## 4. Goal profiles
+## 4. Shells
+
+The plan logic only lives in the core (`plan.py`, `config.py`, `distances.py`, `session_rules.py`, `generator.py`). Everything else is a thin shell that collects input and shows results:
+
+| Shell | What it does |
+|---|---|
+| `cli.py` | Command line: builds `Runner` and `RaceGoal` from arguments, prints the plan or saves it as a page |
+| `report.py` | Renders a plan as an HTML page, optionally with completed runs and a before/after view of an adapted plan |
+| `web.py` | Local web demo: a form to create a plan, shown with `report.py` |
+| `scripts/demo_adaptation.py` | Generates a plan, fakes a week with a shortfall, adapts it and saves a page with the choice to adapt |
+
+The same core could sit behind an API, see [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+
+## 5. Goal profiles
 
 | Profile | Weeks | Taper weeks | Long run km | Easy km | Tempo km | Intervals km |
 |---|---|---|---|---|---|---|
@@ -59,32 +72,35 @@ if generator.is_shortfall(week, runs):
 
 Each session type progresses in equal steps from its start to its peak (start → peak), then drops 20% each taper week.
 
-## 5. Rules
+## 6. Rules
 
 Plan rules are checked by unit tests and by Hypothesis property tests.
 
 | Rule | If broken |
 |---|---|
-| Every week has easy/tempo/intervals and a long run. Long run doesn't have to happen on a partial sątart week or race week. | Bug in the generator (caught by tests) |
+| Every full week has a long run (except the race week, a partial start week, and the week before a Monday race). Tempo/intervals are added when the training days allow it | Bug in the generator (caught by tests) |
 | Race week ends with a race session. | Bug in the generator |
-| No tempo or intervals the day after a long run | Bug in the generator (caught by tests) |
+| The day before and the day after a long run are easy | Bug in the generator (caught by tests) |
+| No two hard sessions (tempo, intervals, long run, race) on consecutive days, including across weeks | Bug in the generator (caught by unit and property tests) |
+| At most 2 tempo/interval sessions a week, or 1 on 3-day plans | Bug in the generator (caught by tests) |
 | The day before the race is easy, including when it falls in the previous week (e.g. a Monday race) | Bug in the generator (caught by unit and property tests) |
 | Weekly km rises by at most 10% | Not enforced yet (see open questions) · Warning to the user if they continue after missing mileage |
 | Volume tapers down in the final weeks | Bug in the generator (caught by tests) |
-| Training plan will only be created if race is more than 50% of training plan min week away | Raise error with info for the user |
-| Tempo and intervals will alternate on 3 day plans | Bug in the generator |
+| A plan is only created if there are more than half the profile's minimum weeks before the race (e.g. more than 4 weeks for a 5k) | Raise error with info for the user |
+| Tempo and intervals alternate (week to week on 3-day plans) | Bug in the generator (caught by tests) |
 | Intervals ≤ tempo ≤ easy distance, every week | Config error (caught by tests) |
 | No session below 3.5 km outside the taper, in generated plans (adapted plans may go below) | Config error (caught by tests) |
 | Long run is the same for every runner on the same plan, whatever their training days | Bug in the generator (caught by tests) |
 | Runner is offered adaptation only if they completed under 90% of a week's planned km, and only adapts if they choose to | `is_shortfall` returns False · no adaptation offered |
 | Adapting cuts each later week's total by at most 20%; long runs and the race stay the same; the missed week and earlier weeks are unchanged | Bug in the generator (caught by tests) |
 | Adaptation called without a shortfall | Raise error |
+| Runner has at least 3 training days in weekday order, a long-run day that's one of them, a race time and distance above zero and a valid time zone | Raise error with info for the user |
  
  
-## 6. Open questions
+## 7. Open questions
 
+- Week-to-date progress (`week_progress`, "on track" or "falling behind"): designed in the system design, not built yet
 - Pace suggestions: where and how are they calculated?
 - What happens when a plan breaks the 10% weekly rule?
 - Limit adaptation: max number of adaptations, minimum weeks between them, or a floor relative to the original plan?
 - Before a Monday race with a Sunday long-run day, the week before loses its long run. Move it to an earlier training day instead?
- 
