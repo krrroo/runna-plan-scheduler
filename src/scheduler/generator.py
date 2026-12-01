@@ -149,7 +149,8 @@ class PlanGenerator:
         return replace(plan, weeks=plan.weeks[: week_index + 1] + tuple(adapted_weeks))
 
     def week_progress(self, week: Week, runs: list[CompletedRun], today: date) -> WeekProgress:
-        """Returns the runner's progress so far this week, in distance and sessions."""
+        """Returns the runner's progress so far this week, in distance and sessions.
+        `today` must be the date in the runner's time zone"""
         week_start = week.start_date
         week_end = week_start + timedelta(days=6)
 
