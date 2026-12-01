@@ -93,8 +93,8 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
 | No session below 3.5 km outside the taper, in generated plans (adapted plans may go below) | Config error (caught by tests) |
 | Long run is the same for every runner on the same plan, whatever their training days | Bug in the generator (caught by tests) |
 | Runner is offered adaptation only if they completed under 90% of a week's planned km, and only adapts if they choose to | `is_shortfall` returns False · no adaptation offered |
-| Adapting cuts each later week's total by at most 20%; long runs and the race stay the same; the missed week and earlier weeks are unchanged | Bug in the generator (caught by tests) |
-| Adaptation called without a shortfall | Raise error |
+| Adapting cuts each later week's total by about 20% (+/- rounding); sessions never drop below 2km; long runs and the race stay the same; the missed week and earlier weeks are unchanged | Bug in the generator (caught by tests) |
+| Adaptation called without a shortfall/for a week with no sessions/for a week not in the plan. | Raise error |
 | Runner has at least 3 training days in weekday order, a long-run day that's one of them, a race time and distance above zero and a valid time zone | Raise error with info for the user |
 | During the week, the runner is on track if they've run at least 90% of the km planned so far (sessions before today, plus today's once a run is logged) | Bug in the generator (caught by unit and property tests) |
  
@@ -103,7 +103,7 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
 
 - Pace suggestions: where and how are they calculated?
 - What happens when a plan breaks the 10% weekly rule?
-- Limit adaptation: max number of adaptations, minimum weeks between them, or a floor relative to the original plan?
+- Limit adaptation: max number of adaptations, minimum weeks between them, or a floor relative to the original plan (for now 2km minimum stops from shrinking)?
 - Before a Monday race with a Sunday long-run day, the week before loses its long run. Move it to an earlier training day instead?
 
 ## 8. Next steps

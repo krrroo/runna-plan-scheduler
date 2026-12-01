@@ -114,13 +114,15 @@ class PlanGenerator:
         return week.total_actual_distance(runs) / planned < self.rules.missed_distance_threshold
 
     def adapt_training_plan(self, plan: Plan, week_index: int, runs: list[CompletedRun]) -> Plan:
-        """Adapts training plan from a given week onwards, based on missed distance ratio or max adapt decrease."""
-        current_week = plan.weeks[week_index]
-        ratio = current_week.total_actual_distance(runs) / current_week.total_plan_distance()
+        """Scales down the weeks after a shortfall week. Long runs/race stay the same."""
+        if week_index < 0 or week_index >= len(plan.weeks):
+            raise ValueError("Week is not part of the current plan")
 
-        if ratio >= self.rules.missed_distance_threshold:
+        current_week = plan.weeks[week_index]
+        if not self.is_shortfall(current_week, runs):
             raise ValueError("Adaptation is only for distance shortfall")
 
+        ratio = current_week.total_actual_distance(runs) / current_week.total_plan_distance()
         ratio = max(1 - self.rules.max_adapt_decrease, ratio)
 
         adapted_weeks = []
@@ -140,9 +142,10 @@ class PlanGenerator:
                 if session.session_type in {"long", "race"}:
                     new_sessions.append(session)
                 else:
-                    new_sessions.append(
-                        replace(session, distance_km=round_to_half(session.distance_km * scale))
-                    )
+                    distance_km = round_to_half(session.distance_km * scale)
+                    distance_km = max(self.rules.min_adapted_session_km, distance_km)
+                    distance_km = min(session.distance_km, distance_km)
+                    new_sessions.append(replace(session, distance_km=distance_km))
 
             adapted_weeks.append(replace(week, sessions=tuple(new_sessions)))
 
