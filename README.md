@@ -73,7 +73,7 @@ pytest
 ruff format --check . && ruff check .
 ```
 
-Unit tests check each plan rule. Property tests (Hypothesis) generate hundreds of runners, goals and dates and check every plan follows the rules. CI runs Ruff and pytest on every pull request.
+Unit tests check the plan rules (mostly on the 5k plan). Property tests (Hypothesis) generate hundreds of runners, goals and dates and check every plan follows key rules: no back-to-back hard sessions, no sessions outside the plan dates, plan length and intervals ≤ tempo ≤ easy. Week progress also has property tests. CI runs Ruff and pytest on every pull request.
 
 ## How it's organised
 
@@ -96,13 +96,23 @@ The plan logic only lives in the core modules. The command line, web demo and HT
 
 - [DESIGN.md](DESIGN.md): code design, plan rules and open questions
 - [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md): how this would run as a service on AWS
+
+## Known limitations
+
+- The 10% weekly increase rule isn't enforced yet.
+- The taper follows Monday–Sunday weeks, not the race date, so a plan for a Monday race can miss its peak long run.
+- 4-day plans get two quality sessions every week, including race week.
+- The minimum plan length is counted in calendar weeks so a plan starting late in a week can be a few days shorter than the minimum.
+- The runner's race time is collected for pace suggestions, which aren't built yet.
+- A plan's starting distances don't depend on the runner's current fitness.
+
 ## How I used AI
 
-I built the core of this project myself: the plan model, session rules, distance progression, adaptation logic and most of the tests. I used AI (Claude) to work faster and to check my thinking:
+I built the core of this project myself: the plan model, session rules, distance progression, adaptation logic and the core tests. I used AI (Claude) to work faster and to check my thinking:
 
 - **Design partner:** I talked through the core logic with Claude before coding, e.g. how distances progress, how adaptation should cut volume and which rules a plan must follow. I made the decisions and wrote the code.
-- **Tests:** to speed up the work, some tests were written with AI help, then reviewed and adjusted by me.
-- **PR review:** every pull request gets an automated Claude review (`.github/workflows/claude-review.yml`). It flagged real bugs, e.g. a divide-by-zero in the distance progression. I decided which suggestions to implement and which to leave out.
+- **Tests:** the core unit tests and first property tests were written by me. To speed up the work, the rest of the tests (CLI, web demo, plan page, week progress) were written by Claude, then reviewed and adjusted by me.
+- **PR review:** pull requests that change code get an automated Claude review (`.github/workflows/claude-review.yml`), added from PR #6. A few review runs failed and it doesn't re-run after fix commits. It flagged real bugs, e.g. adaptation shrinking sessions to 0 km and a divide-by-zero for weeks with no sessions. I decided which suggestions to implement and which to leave out.
 - **Demos built by Claude:** the HTML plan page (`report.py`), the web demo (`web.py`) and the adaptation demo script, so I could spend my time on the core logic.
 - **CLI:** built by Claude from my requirements (inputs, defaults, error handling), then reviewed and adjusted by me.
 - **System design:** I worked through the design with Claude as a sounding board. It proposed options based on my thinking and the context I gave it: what I know about the app and how I imagine the system working. It also challenged my choices. I made the decisions and wrote the final document in my own words.
