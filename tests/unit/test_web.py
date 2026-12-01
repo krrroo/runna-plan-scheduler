@@ -48,3 +48,15 @@ def test_invalid_race_distance_is_explained():
     status, html = handle_form({**VALID, "race_distance": ["far"]})
     assert status == 400
     assert "isn&#x27;t a number of km" in html
+
+
+def test_invalid_time_zone_shows_the_error():
+    status, html = handle_form({**VALID, "time_zone": ["Mars/Base"]})
+    assert status == 400
+    assert "Unknown time zone" in html
+
+
+def test_invalid_day_value_is_explained():
+    status, html = handle_form({**VALID, "days": ["1", "3", "funday"]})
+    assert status == 400
+    assert "isn&#x27;t a valid day" in html

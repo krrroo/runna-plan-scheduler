@@ -97,3 +97,14 @@ def test_adaptation_page_asks_before_showing_the_adapted_plan():
     assert '<button id="adapt">' in html
     assert '<button id="keep"' in html
     assert '<main id="after" hidden>' in html  # adapted plan only shown after choosing
+
+
+def test_a_short_run_still_counts_as_done():
+    # Done means a run was logged that day; distance shortfalls are handled by is_shortfall
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2027, 3, 2), distance_km=0.5
+        )
+    ]
+    html = render_plan_html(make_plan(), RaceGoal(profile=PLAN_5K, race_date=RACE_DATE), runs=runs)
+    assert "Workouts: <b>1/3</b>" in html

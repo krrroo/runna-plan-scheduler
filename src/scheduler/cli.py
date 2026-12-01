@@ -157,7 +157,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.html:
-        Path(args.html).write_text(render_plan_html(plan, goal), encoding="utf-8")
+        try:
+            Path(args.html).write_text(render_plan_html(plan, goal), encoding="utf-8")
+        except OSError as error:
+            print(
+                f"Error: couldn't save the plan to {args.html} ({error.strerror})", file=sys.stderr
+            )
+            return 1
         print(f"Plan saved to {Path(args.html).resolve()}")
     else:
         print(format_plan(plan, goal))

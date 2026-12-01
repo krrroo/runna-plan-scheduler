@@ -114,3 +114,10 @@ def test_cli_writes_html_plan(tmp_path, capsys):
     assert code == 0
     assert "Race" in output.read_text(encoding="utf-8")
     assert "Plan saved" in capsys.readouterr().out
+
+
+def test_cli_reports_unwritable_html_path(tmp_path, capsys):
+    output = tmp_path / "missing-folder" / "plan.html"
+    code = main(BASE_ARGS + ["--start-date", "2026-12-14", "--html", str(output)])
+    assert code == 1
+    assert "couldn't save the plan" in capsys.readouterr().err

@@ -1,8 +1,8 @@
 """A small local web demo: a form to create a plan, shown with the plan page.
 
-Built with Claude for a simple demo. It is a third shell around the same core as
-the CLI: it reads the form, builds Runner and
-RaceGoal, calls PlanGenerator and renders the result.
+Built with Claude (AI-assisted) for demos. It is a third shell around the same core as
+the CLI (and the API in docs/SYSTEM_DESIGN.md): it reads the form, builds Runner and
+RaceGoal, calls PlanGenerator and renders the result. No plan logic lives here.
 
 Run: python -m scheduler.web   (then open http://localhost:8000)
 """
@@ -135,6 +135,13 @@ def _distance(text: str) -> float:
         raise ValueError(f"Race distance '{text}' isn't a number of km.") from None
 
 
+def _day(text: str) -> int:
+    """Turns a day number from the form ('0' = Monday) into an int."""
+    if text not in {str(i) for i in range(7)}:
+        raise ValueError(f"'{text}' isn't a valid day. Please pick days from the list.")
+    return int(text)
+
+
 def handle_form(fields: dict[str, list[str]]) -> tuple[int, str]:
     """Turns submitted form fields into a plan page (200) or the form with an error (400)."""
     try:
@@ -144,13 +151,13 @@ def handle_form(fields: dict[str, list[str]]) -> tuple[int, str]:
         if not _first(fields, "race_date"):
             raise ValueError("Please choose a race date.")
         race_date = date.fromisoformat(_first(fields, "race_date"))
-        training_days = tuple(sorted(int(day) for day in fields.get("days", [])))
+        training_days = tuple(sorted(_day(day) for day in fields.get("days", [])))
         runner = Runner(
             runner_id="web-demo",
             current_race_distance_km=_distance(_first(fields, "race_distance")),
             current_race_time=parse_race_time(_first(fields, "race_time") or "30:00"),
             training_days=training_days,
-            long_run_day=int(_first(fields, "long_run_day") or 6),
+            long_run_day=_day(_first(fields, "long_run_day") or "6"),
             time_zone=_first(fields, "time_zone") or "Europe/London",
         )
         start_text = _first(fields, "start_date")
@@ -175,13 +182,13 @@ class DemoHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self) -> None:
+    def do_GET(self) -> None:  # noqa: N802 (name required by BaseHTTPRequestHandler)
         if self.path in ("/", "/plan"):
             self._send(200, form_page())
         else:
             self._send(404, html_page("Not found", "<main><h1>Not found</h1></main>"))
 
-    def do_POST(self) -> None:
+    def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", 0))
         fields = parse_qs(self.rfile.read(length).decode("utf-8"))
         self._send(*handle_form(fields))
