@@ -106,3 +106,11 @@ def test_cli_accepts_non_default_time_zone(capsys):
 def test_cli_time_zone_defaults_to_london():
     args = build_parser().parse_args(BASE_ARGS)
     assert args.time_zone == "Europe/London"
+
+
+def test_cli_writes_html_plan(tmp_path, capsys):
+    output = tmp_path / "plan.html"
+    code = main(BASE_ARGS + ["--start-date", "2026-12-14", "--html", str(output)])
+    assert code == 0
+    assert "Race" in output.read_text(encoding="utf-8")
+    assert "Plan saved" in capsys.readouterr().out

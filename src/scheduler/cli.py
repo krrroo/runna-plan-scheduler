@@ -1,11 +1,13 @@
 import argparse
 import sys
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from scheduler.config import PLAN_5K, PLAN_10K, PLAN_HALF_MARATHON
 from scheduler.generator import PlanGenerator
 from scheduler.plan import Plan, RaceGoal, Runner
+from scheduler.report import render_plan_html
 
 GOALS = {
     "5k": PLAN_5K,
@@ -116,6 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="Europe/London",
         help="IANA time zone, e.g. Europe/London (default: Europe/London)",
     )
+    parser.add_argument("--html", help="save the plan as an HTML page at this path")
     return parser
 
 
@@ -153,5 +156,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    print(format_plan(plan, goal))
+    if args.html:
+        Path(args.html).write_text(render_plan_html(plan, goal), encoding="utf-8")
+        print(f"Plan saved to {Path(args.html).resolve()}")
+    else:
+        print(format_plan(plan, goal))
     return 0
