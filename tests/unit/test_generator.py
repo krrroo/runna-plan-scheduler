@@ -416,3 +416,132 @@ def test_no_long_run_the_day_before_monday_race(generator):
     day_before = [s for s in all_sessions(plan) if s.date == race_date - timedelta(days=1)]
     assert len(day_before) == 1
     assert day_before[0].session_type == "easy"
+
+
+def test_week_progress_on_track_mid_week(generator, week):
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-2", date=date(2026, 12, 10), distance_km=6.5
+        ),
+    ]
+    progress = generator.week_progress(week, runs, today=date(2026, 12, 11))
+    assert progress.planned_km == pytest.approx(11.5)
+    assert progress.actual_km == pytest.approx(11.5)
+    assert progress.sessions_done == 2
+    assert progress.sessions_total == 3
+    assert progress.on_track
+
+
+def test_week_progress_falling_behind_when_a_session_is_skipped(generator, week):
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+        )
+    ]
+    progress = generator.week_progress(week, runs, today=date(2026, 12, 11))
+    assert progress.planned_km == pytest.approx(11.5)
+    assert progress.actual_km == pytest.approx(5.0)
+    assert progress.sessions_done == 1
+    assert not progress.on_track
+
+
+def test_todays_session_only_counts_once_a_run_is_logged_today(generator, week):
+    before_run = generator.week_progress(
+        week,
+        [
+            CompletedRun(
+                runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+            )
+        ],
+        today=date(2026, 12, 10),
+    )
+    assert before_run.planned_km == pytest.approx(5.0)
+    assert before_run.on_track
+
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-2", date=date(2026, 12, 10), distance_km=6.5
+        ),
+    ]
+    after_run = generator.week_progress(week, runs, today=date(2026, 12, 10))
+    assert after_run.planned_km == pytest.approx(11.5)
+    assert after_run.actual_km == pytest.approx(11.5)
+
+
+def test_week_progress_on_track_when_nothing_is_planned_yet(generator, week):
+    progress = generator.week_progress(week, [], today=date(2026, 12, 7))
+    assert progress.planned_km == 0
+    assert progress.on_track
+
+
+def test_week_progress_on_track_when_running_ahead(generator, week):
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=8.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-2", date=date(2026, 12, 10), distance_km=8.0
+        ),
+    ]
+    progress = generator.week_progress(week, runs, today=date(2026, 12, 11))
+    assert progress.actual_km == pytest.approx(16.0)
+    assert progress.on_track
+
+
+def test_run_on_a_day_without_a_session_counts_towards_distance(generator, week):
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-2", date=date(2026, 12, 9), distance_km=6.5
+        ),
+    ]
+    progress = generator.week_progress(week, runs, today=date(2026, 12, 11))
+    assert progress.actual_km == pytest.approx(11.5)
+    assert progress.sessions_done == 1
+    assert progress.on_track
+
+
+def test_runs_after_today_or_outside_the_week_are_ignored(generator, week):
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-2", date=date(2026, 12, 11), distance_km=10.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-3", date=date(2026, 11, 30), distance_km=10.0
+        ),
+    ]
+    progress = generator.week_progress(week, runs, today=date(2026, 12, 9))
+    assert progress.actual_km == pytest.approx(5.0)
+
+
+def test_week_progress_after_the_week_matches_the_shortfall_check(generator, week):
+    runs = [
+        CompletedRun(
+            runner_id="runner-1", source_id="run-1", date=date(2026, 12, 8), distance_km=5.0
+        ),
+        CompletedRun(
+            runner_id="runner-1", source_id="run-2", date=date(2026, 12, 10), distance_km=6.5
+        ),
+    ]
+    progress = generator.week_progress(week, runs, today=date(2026, 12, 20))
+    assert progress.planned_km == pytest.approx(week.total_plan_distance())
+    assert progress.on_track is not generator.is_shortfall(week, runs)
+
+
+def test_week_progress_before_the_week_starts(generator, week):
+    progress = generator.week_progress(week, [], today=date(2026, 12, 1))
+    assert progress.planned_km == 0
+    assert progress.actual_km == 0
+    assert progress.sessions_done == 0
+    assert progress.on_track
