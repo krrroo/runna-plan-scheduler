@@ -46,7 +46,8 @@ if generator.is_shortfall(week, runs):
 | `Plan` | weeks | Full training plan, built with Weeks |
 | `WeekDistances` | long, easy, tempo and intervals km for one week | The distance each session type gets that week |
 | `CompletedRun` | runner id, source id, date, distance km | A run the runner actually did (activity log, kept separate from the plan) |
-| `PlanGenerator` | rules | Builds a plan that respect the rules; `generate_training_plan(runner, goal, start_date)`, `is_shortfall(week, runs)`, `adapt_training_plan(plan, week_index, runs)` |
+| `WeekProgress` | km planned so far, km run so far, sessions done, sessions in week, on track | How the runner is doing during the week |
+| `PlanGenerator` | rules | Builds a plan that respect the rules; `generate_training_plan(runner, goal, start_date)`, `is_shortfall(week, runs)`, `adapt_training_plan(plan, week_index, runs)`, `week_progress(week, runs, today)` |
 | `Rules` | max weekly increase, missed-mileage threshold, max adapt decrease, etc | Rules that each plan has to meet |
  
 ## 4. Shells
@@ -95,12 +96,17 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
 | Adapting cuts each later week's total by at most 20%; long runs and the race stay the same; the missed week and earlier weeks are unchanged | Bug in the generator (caught by tests) |
 | Adaptation called without a shortfall | Raise error |
 | Runner has at least 3 training days in weekday order, a long-run day that's one of them, a race time and distance above zero and a valid time zone | Raise error with info for the user |
+| During the week, the runner is on track if they've run at least 90% of the km planned so far (sessions before today, plus today's once a run is logged) | Bug in the generator (caught by unit and property tests) |
  
  
 ## 7. Open questions
 
-- Week-to-date progress (`week_progress`, "on track" or "falling behind"): designed in the system design, not built yet
 - Pace suggestions: where and how are they calculated?
 - What happens when a plan breaks the 10% weekly rule?
 - Limit adaptation: max number of adaptations, minimum weeks between them, or a floor relative to the original plan?
 - Before a Monday race with a Sunday long-run day, the week before loses its long run. Move it to an earlier training day instead?
+
+### 7.1 Future feature ideas
+ 
+- Count other sports towards fatigue? If user had long bike ride or intense swim, the next day session could turn into easy session or shorter distance. This would require a general activity log.
+- Match a goal described in free text (e.g. "I want my easy-run heart rate to come down") to the closest goal profile? The text would only choose a profile, so every plan still comes from coach-designed config and passes the same rules. This would require creating other plan profiles - not just race oriented.

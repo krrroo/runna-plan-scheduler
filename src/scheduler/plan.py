@@ -86,3 +86,14 @@ class Plan:
     """Full training plan, built with Weeks"""
 
     weeks: tuple[Week, ...]
+
+
+@dataclass(frozen=True)
+class WeekProgress:
+    """Class to store weeks progress characteristics"""
+
+    planned_km: float
+    actual_km: float
+    sessions_done: int
+    sessions_total: int
+    on_track: bool
