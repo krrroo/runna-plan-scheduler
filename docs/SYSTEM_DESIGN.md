@@ -121,7 +121,7 @@ flowchart LR
 ### Checking progress
 1. App asks for the runner's progress
 2. Plans Lambda loads the latest version of the active plan and the runs for the weeks it needs
-3. **This week so far:** compares km run with km planned up to today and returns "on track" or "falling behind" (`week_progress`, designed but not built yet)
+3. **This week so far:** compares km run with km planned up to today and returns "on track" or "falling behind" (`week_progress`)
 4. **Last week:** runs `is_shortfall(week, runs)`. If it's true the app offers to adapt the plan
 
 Progress is **calculated when needed**, not stored, so there's nothing to keep in sync.
