@@ -545,3 +545,42 @@ def test_week_progress_before_the_week_starts(generator, week):
     assert progress.actual_km == 0
     assert progress.sessions_done == 0
     assert progress.on_track
+
+
+def test_adapt_plan_raises_error_for_a_week_with_no_sessions(generator):
+    plan = make_plan(generator, (0, 1, 2), 1, start_date=date(2026, 12, 19))
+    assert plan.weeks[0].sessions == ()
+    with pytest.raises(ValueError, match="Adaptation is only for distance shortfall"):
+        generator.adapt_training_plan(plan=plan, week_index=0, runs=[])
+
+
+@pytest.mark.parametrize("week_index", [-1, 100])
+def test_adapt_plan_raises_error_for_a_week_not_in_the_plan(generator, base_plan, week_index):
+    with pytest.raises(ValueError, match="Week is not part of the current plan"):
+        generator.adapt_training_plan(plan=base_plan, week_index=week_index, runs=[])
+
+
+def test_adapting_every_week_never_goes_below_minimum_session_distance(generator):
+    plan = make_plan(generator, (0, 1, 2, 3, 4, 6), 6)
+    for week_index in range(len(plan.weeks) - 1):
+        plan = generator.adapt_training_plan(plan=plan, week_index=week_index, runs=[])
+
+    for session in all_sessions(plan):
+        assert session.distance_km >= DEFAULT_RULES.min_adapted_session_km
+
+
+def test_adapting_does_not_make_a_short_session_longer(generator):
+    plan = Plan(
+        weeks=(
+            Week(
+                start_date=date(2026, 12, 7),
+                sessions=(Session(date=date(2026, 12, 8), session_type="easy", distance_km=5.0),),
+            ),
+            Week(
+                start_date=date(2026, 12, 14),
+                sessions=(Session(date=date(2026, 12, 15), session_type="easy", distance_km=1.5),),
+            ),
+        )
+    )
+    adapted_plan = generator.adapt_training_plan(plan=plan, week_index=0, runs=[])
+    assert adapted_plan.weeks[1].sessions[0].distance_km == 1.5
