@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from scheduler.config import DEFAULT_RULES, Rules
 from scheduler.distances import WeekDistances, progression, round_to_half
-from scheduler.plan import CompletedRun, Plan, RaceGoal, Runner, Week
+from scheduler.plan import CompletedRun, Plan, RaceGoal, Runner, Week, WeekProgress
 from scheduler.session_rules import build_week_sessions
 
 
@@ -147,3 +147,34 @@ class PlanGenerator:
             adapted_weeks.append(replace(week, sessions=tuple(new_sessions)))
 
         return replace(plan, weeks=plan.weeks[: week_index + 1] + tuple(adapted_weeks))
+
+    def week_progress(self, week: Week, runs: list[CompletedRun], today: date) -> WeekProgress:
+        """Returns the runner's progress so far this week, in distance and sessions."""
+        week_start = week.start_date
+        week_end = week_start + timedelta(days=6)
+
+        week_runs = [run for run in runs if week_start <= run.date <= min(week_end, today)]
+        run_dates = {run.date for run in week_runs}
+
+        planned_so_far = [
+            session
+            for session in week.sessions
+            if session.date < today or (session.date == today and today in run_dates)
+        ]
+        planned_km = sum(session.distance_km for session in planned_so_far)
+        actual_km = sum(run.distance_km for run in week_runs)
+
+        sessions_done = len([session for session in week.sessions if session.date in run_dates])
+        sessions_total = len(week.sessions)
+
+        on_track = False
+        if planned_km == 0 or actual_km / planned_km >= self.rules.missed_distance_threshold:
+            on_track = True
+
+        return WeekProgress(
+            planned_km=planned_km,
+            actual_km=actual_km,
+            sessions_done=sessions_done,
+            sessions_total=sessions_total,
+            on_track=on_track,
+        )
