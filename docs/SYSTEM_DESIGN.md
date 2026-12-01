@@ -42,7 +42,7 @@ Rough numbers, not exact:
   - but they come from time zones all over the world (most users are probably still in the UK)
 - **Short bursts: ~100–150 runs a second**, which the runs queue absorbs (more details below)
 - Plans are created rarely, a few per runner per year, so ~0.13 plans created a second on average with spikes like New Year
-- Not much data per runner in the database: a plan is a few hundred sessions and runs are a few records a week. Most of the data is the raw activity files (GPS, heart rate), which go to S3. The real app would store more per runner (e.g. shoes, strength sessions), but it would follow the same pattern: keyed by runner, small records
+- Not much data per runner in the database: a plan is around 110 sessions and runs are a few records a week. Most of the data is the raw activity files (GPS, heart rate), which go to S3. The real app would store more per runner (e.g. shoes, strength sessions), but it would follow the same pattern: keyed by runner, small records
 
 **Conclusion:** the main load is logging runs, and the load increases with busy periods. I think services should scale on their own (low cost at quiet times and scaling up at busy times).
  
