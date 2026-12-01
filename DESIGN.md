@@ -104,3 +104,8 @@ Plan rules are checked by unit tests and by Hypothesis property tests.
 - What happens when a plan breaks the 10% weekly rule?
 - Limit adaptation: max number of adaptations, minimum weeks between them, or a floor relative to the original plan?
 - Before a Monday race with a Sunday long-run day, the week before loses its long run. Move it to an earlier training day instead?
+
+### 7.1 Future feature ideas
+ 
+- Count other sports towards fatigue? If user had long bike ride or intense swim, the next day session could turn into easy session or shorter distance. This would require a general activity log.
+- Match a goal described in free text (e.g. "I want my easy-run heart rate to come down") to the closest goal profile? The text would only choose a profile, so every plan still comes from coach-designed config and passes the same rules. This would require creating other plan profiles - not just race oriented.
