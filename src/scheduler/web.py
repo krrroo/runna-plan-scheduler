@@ -182,13 +182,13 @@ class DemoHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self) -> None:  # noqa: N802 (name required by BaseHTTPRequestHandler)
+    def do_GET(self) -> None:
         if self.path in ("/", "/plan"):
             self._send(200, form_page())
         else:
             self._send(404, html_page("Not found", "<main><h1>Not found</h1></main>"))
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", 0))
         fields = parse_qs(self.rfile.read(length).decode("utf-8"))
         self._send(*handle_form(fields))
