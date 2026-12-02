@@ -189,7 +189,13 @@ class DemoHandler(BaseHTTPRequestHandler):
             self._send(404, html_page("Not found", "<main><h1>Not found</h1></main>"))
 
     def do_POST(self) -> None:
-        length = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if length < 0:
+                raise ValueError
+        except ValueError:
+            self._send(400, form_page(error="Something went wrong sending the form. Try again."))
+            return
         fields = parse_qs(self.rfile.read(length).decode("utf-8"))
         self._send(*handle_form(fields))
 

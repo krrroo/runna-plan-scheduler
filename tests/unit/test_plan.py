@@ -108,8 +108,8 @@ def test_week_actual_distance_returns_zero(week):
     [
         ((1, 6), 6, "Choose at least 3"),
         ((4, 5, 1), 5, "Training days must be in weekday order"),
-        ((1, 3, 3, 6), 6, "Training days must be in weekday order"),
         ((1, 3, 5), 6, "Long run day"),
+        ((1, 1, 3, 6), 6, "Each training day can only be chosen once"),
     ],
 )
 def test_runner_rejects_invalid_training_days(training_days, long_run_day, message):
@@ -143,8 +143,9 @@ def test_runner_accepts_valid_training_days():
         (-5.0, timedelta(minutes=30), "Race distance"),
         (5.0, timedelta(0), "Race time"),
         (5.0, timedelta(minutes=-30), "Race time"),
+        (float("nan"), timedelta(minutes=30), "Race distance"),
     ],
-    ids=["zero_distance", "negative_distance", "zero_time", "negative_time"],
+    ids=["zero_distance", "negative_distance", "zero_time", "negative_time", "nan_distance"],
 )
 def test_runner_rejects_invalid_values(race_distance_km, race_time, message):
     with pytest.raises(ValueError, match=message):

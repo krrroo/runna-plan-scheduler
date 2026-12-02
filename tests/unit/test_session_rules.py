@@ -25,13 +25,20 @@ def make_runner(training_days=(1, 3, 6), long_run_day=6):
     )
 
 
-def build(week_start=PLAN_START, week_index=0, start_date=PLAN_START, last_hard_date=None):
+def build(
+    week_start=PLAN_START,
+    week_index=0,
+    start_date=PLAN_START,
+    last_hard_date=None,
+    training_days=(1, 3, 6),
+    long_run_day=6,
+):
     return build_week_sessions(
         week_start=week_start,
         week_index=week_index,
         race_date_monday=RACE_WEEK_MONDAY,
         start_date=start_date,
-        runner=make_runner(),
+        runner=make_runner(training_days, long_run_day),
         goal=GOAL,
         max_quality=1,
         last_hard_date=last_hard_date,
@@ -75,8 +82,8 @@ def test_odd_week_index_gives_intervals():
 
 
 def test_hard_day_from_previous_week_blocks_quality_next_day():
-    # Monday 14 Dec was hard, so Tuesday can't be quality and Thursday gets it instead
-    sessions, _ = build(last_hard_date=date(2026, 12, 14))
+    # Sunday 13 Dec (previous week) was hard, so Monday can't be quality and Wednesday gets it
+    sessions, _ = build(training_days=(0, 2, 4), long_run_day=4, last_hard_date=date(2026, 12, 13))
     assert types_of(sessions) == ["easy", "tempo", "long"]
 
 

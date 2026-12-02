@@ -101,7 +101,7 @@ def build_plan(runner, inputs):
 @st.composite
 def runners(draw):
     days = draw(
-        st.lists(st.integers(min_value=0, max_value=6), min_size=3, max_size=6, unique=True)
+        st.lists(st.integers(min_value=0, max_value=6), min_size=3, max_size=7, unique=True)
     )
     training_days = tuple(sorted(days))
     long_run_day = draw(st.sampled_from(training_days))
