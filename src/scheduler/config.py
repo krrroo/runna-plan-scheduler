@@ -46,8 +46,8 @@ class GoalProfile:
     intervals_peak_km: float
 
     def __post_init__(self) -> None:
-        if self.taper_weeks >= self.min_weeks:
-            raise ValueError("Plan must be longer than taper weeks length.")
+        if self.taper_weeks + 2 > self.min_weeks:
+            raise ValueError("Plan must be at least 2 weeks longer than taper weeks length.")
 
 
 PLAN_5K = GoalProfile(

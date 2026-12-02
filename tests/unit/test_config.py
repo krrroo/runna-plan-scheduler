@@ -5,10 +5,17 @@ import pytest
 from scheduler.config import DEFAULT_RULES, PLAN_5K, PLAN_10K, PLAN_HALF_MARATHON
 
 
-@pytest.mark.parametrize("taper_weeks", [1, 2])
-def test_profile_fails_when_taper_is_too_long(taper_weeks):
-    with pytest.raises(ValueError, match="Plan must be longer than taper"):
-        replace(PLAN_5K, min_weeks=1, taper_weeks=taper_weeks)
+@pytest.mark.parametrize(
+    "min_weeks, taper_weeks",
+    [
+        (1, 1),
+        (1, 2),
+        (2, 1),
+    ],
+)
+def test_profile_fails_when_taper_is_too_long(min_weeks, taper_weeks):
+    with pytest.raises(ValueError, match="Plan must be at least 2 weeks longer"):
+        replace(PLAN_5K, min_weeks=min_weeks, taper_weeks=taper_weeks)
 
 
 @pytest.mark.parametrize("plan", [PLAN_5K, PLAN_10K, PLAN_HALF_MARATHON], ids=lambda p: p.name)
