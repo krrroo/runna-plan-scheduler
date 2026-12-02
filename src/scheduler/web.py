@@ -191,6 +191,8 @@ class DemoHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         try:
             length = int(self.headers.get("Content-Length", 0))
+            if length < 0:
+                raise ValueError
         except ValueError:
             self._send(400, form_page(error="Something went wrong sending the form. Try again."))
             return

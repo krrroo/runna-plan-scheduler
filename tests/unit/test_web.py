@@ -1,4 +1,10 @@
-from scheduler.web import form_page, handle_form
+import http.client
+import threading
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from scheduler.web import DemoHandler, form_page, handle_form
 
 VALID = {
     "goal": ["5k"],
@@ -60,3 +66,19 @@ def test_invalid_day_value_is_explained():
     status, html = handle_form({**VALID, "days": ["1", "3", "funday"]})
     assert status == 400
     assert "isn&#x27;t a valid day" in html
+
+
+@pytest.mark.parametrize("length", ["abc", "-1"])
+def test_bad_content_length_returns_the_form_with_an_error(length):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), DemoHandler)  # port 0 = any free port
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        connection.putrequest("POST", "/plan")
+        connection.putheader("Content-Length", length)
+        connection.endheaders()
+        response = connection.getresponse()
+        assert response.status == 400
+        assert "Something went wrong" in response.read().decode("utf-8")
+    finally:
+        server.shutdown()

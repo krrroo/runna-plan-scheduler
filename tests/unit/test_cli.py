@@ -147,3 +147,9 @@ def test_cli_does_not_note_when_the_plan_starts_as_requested(capsys):
     code = main(BASE_ARGS + ["--start-date", "2026-12-14"])
     assert code == 0
     assert "Note:" not in capsys.readouterr().err
+
+
+def test_cli_rejects_minutes_over_59_in_hours_format(capsys):
+    with pytest.raises(SystemExit):
+        main(BASE_ARGS + ["--race-time", "1:75:00"])
+    assert "Minutes and seconds must be under 60" in capsys.readouterr().err
