@@ -91,6 +91,8 @@ def parse_race_time(text: str) -> timedelta:
                 f"Invalid time '{text}'. Minutes and seconds must be under 60."
             )
         return timedelta(hours=hours, minutes=minutes, seconds=seconds)
+    raise argparse.ArgumentTypeError(f"Invalid time '{text}'. Use MM:SS or H:MM:SS.")
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -159,6 +161,14 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
+
+    requested_week = start_date - timedelta(days=start_date.weekday())
+    if plan.weeks[0].start_date > requested_week:
+        print(
+            f"Note: {goal.profile.name} plans are at most {goal.profile.max_weeks} weeks, "
+            f"so your plan starts on {plan.weeks[0].start_date:%a %d %b}.",
+            file=sys.stderr,
+        )
 
     if args.html:
         try:
