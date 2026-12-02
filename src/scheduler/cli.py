@@ -81,12 +81,16 @@ def parse_race_time(text: str) -> timedelta:
         raise argparse.ArgumentTypeError(f"Invalid time '{text}'. Use MM:SS or H:MM:SS.") from None
     if len(parts) == 2:
         minutes, seconds = parts
+        if seconds >= 60:
+            raise argparse.ArgumentTypeError(f"Invalid time '{text}'. Seconds must be under 60.")
         return timedelta(minutes=minutes, seconds=seconds)
     if len(parts) == 3:
         hours, minutes, seconds = parts
+        if minutes >= 60 or seconds >= 60:
+            raise argparse.ArgumentTypeError(
+                f"Invalid time '{text}'. Minutes and seconds must be under 60."
+            )
         return timedelta(hours=hours, minutes=minutes, seconds=seconds)
-    raise argparse.ArgumentTypeError(f"Invalid time '{text}'. Use MM:SS or H:MM:SS.")
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(

@@ -121,3 +121,17 @@ def test_cli_reports_unwritable_html_path(tmp_path, capsys):
     code = main(BASE_ARGS + ["--start-date", "2026-12-14", "--html", str(output)])
     assert code == 1
     assert "couldn't save the plan" in capsys.readouterr().err
+
+
+def test_cli_rejects_seconds_over_59(capsys):
+    with pytest.raises(SystemExit):
+        main(BASE_ARGS + ["--race-time", "5:99"])
+    assert "Seconds must be under 60" in capsys.readouterr().err
+
+
+def test_cli_reports_duplicate_training_days(capsys):
+    args = BASE_ARGS.copy()
+    args[args.index("tue,thu,sun")] = "tue,tue,thu,sun"
+    code = main(args + ["--start-date", "2026-12-14"])
+    assert code == 1
+    assert "Each training day can only be chosen once" in capsys.readouterr().err
