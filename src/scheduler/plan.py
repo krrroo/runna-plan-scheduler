@@ -24,6 +24,8 @@ class Runner:
             raise ValueError("Each training day can only be chosen once.")
         if len(self.training_days) < 3:
             raise ValueError("Choose at least 3 training days per week.")
+        if any(day not in range(7) for day in self.training_days):
+            raise ValueError("Training days must be between 0 (Monday) and 6 (Sunday).")
         if list(self.training_days) != sorted(set(self.training_days)):
             raise ValueError("Training days must be in weekday order.")
         if self.long_run_day not in self.training_days:

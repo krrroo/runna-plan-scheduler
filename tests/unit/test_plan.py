@@ -110,6 +110,7 @@ def test_week_actual_distance_returns_zero(week):
         ((4, 5, 1), 5, "Training days must be in weekday order"),
         ((1, 3, 5), 6, "Long run day"),
         ((1, 1, 3, 6), 6, "Each training day can only be chosen once"),
+        ((1, 3, 7), 7, "Training days must be between"),
     ],
 )
 def test_runner_rejects_invalid_training_days(training_days, long_run_day, message):
