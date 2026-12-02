@@ -100,8 +100,8 @@ The plan logic only lives in the core modules. The command line, web demo and HT
 ## Known limitations
 
 - The 10% weekly increase rule isn't enforced yet.
-- The taper follows Monday–Sunday weeks, not the race date, so a plan for a Monday race can miss its peak long run.
-- 4-day plans get two quality sessions every week, including race week.
+- The taper follows Monday–Sunday weeks, not the race date, so a plan for a Monday race can miss its peak long run. For an early week race last long run can land 1-2 days before the race.
+- 4+ day plans get two quality sessions every week, including race week. This needs coach input.
 - The minimum plan length is counted in calendar weeks so a plan starting late in a week can be a few days shorter than the minimum.
 - The runner's race time is collected for pace suggestions, which aren't built yet.
 - A plan's starting distances don't depend on the runner's current fitness.
@@ -112,9 +112,10 @@ I built the core of this project myself: the plan model, session rules, distance
 
 - **Design partner:** I talked through the core logic with Claude before coding, e.g. how distances progress, how adaptation should cut volume and which rules a plan must follow. I made the decisions and wrote the code.
 - **Tests:** the core unit tests and first property tests were written by me. To speed up the work, the rest of the tests (CLI, web demo, plan page, week progress) were written by Claude, then reviewed and adjusted by me.
-- **PR review:** pull requests that change code get an automated Claude review (`.github/workflows/claude-review.yml`), added from PR #6. A few review runs failed and it doesn't re-run after fix commits. It flagged real bugs, e.g. adaptation shrinking sessions to 0 km and a divide-by-zero for weeks with no sessions. I decided which suggestions to implement and which to leave out.
+- **PR review:** pull requests that change code get an automated Claude review (`.github/workflows/claude-review.yml`), added from PR #6. A few review runs failed and before PR #25 it didn't re-run after fix commits. It flagged real bugs, e.g. adaptation shrinking sessions to 0 km and a divide-by-zero for weeks with no sessions. I decided which suggestions to implement and which to leave out.
 - **Demos built by Claude:** the HTML plan page (`report.py`), the web demo (`web.py`) and the adaptation demo script, so I could spend my time on the core logic.
 - **CLI:** built by Claude from my requirements (inputs, defaults, error handling), then reviewed and adjusted by me.
 - **System design:** I worked through the design with Claude as a sounding board. It proposed options based on my thinking and the context I gave it: what I know about the app and how I imagine the system working. It also challenged my choices. I made the decisions and wrote the final document in my own words.
+- **Codebase review:** I ran a full review of the repo with Claude, then fixed some of the flagged issues.
 
 The demo pages' styling is inspired by the Runna app, to show how the engine's output could look in a product. Personal project, not affiliated with Runna.
