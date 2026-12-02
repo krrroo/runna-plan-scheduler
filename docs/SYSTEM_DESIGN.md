@@ -129,7 +129,7 @@ Progress is **calculated when needed**, not stored, so there's nothing to keep i
 ### Adapting a plan
 1. Runner says yes and the app calls `POST /plans/{plan_id}/adapt`
 2. Plans Lambda loads the latest version and that week's runs and calls `adapt_training_plan(plan, week_index, runs)`
-3. The result is saved as the **next version**. The save only works if that version doesn't exist yet, so if the runner taps twice, the second one fails safely
+3. The result is saved as the **next version**. The save only works if that version doesn't exist yet, so if the runner double taps, the second one fails safely
 
 ## 6. Data model (DynamoDB)
  
